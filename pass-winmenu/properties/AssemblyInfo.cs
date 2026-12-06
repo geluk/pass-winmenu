@@ -52,6 +52,7 @@ using System.Runtime.CompilerServices;
 // [assembly: AssemblyVersion("1.0.*")]
 [assembly: AssemblyVersion("1")]
 [assembly: AssemblyFileVersion("1")]
+[assembly: AssemblyInformationalVersion("1")]
 
 // Required for tests
 [assembly: InternalsVisibleTo("pass-winmenu-tests")]

@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 0 = fetch everything, required because `git describe` needs the full
+          # history to find the latest tag.
+          fetch-depth: 0
+          # Don't fetch file contents for older commits; keeps the fetch small.
+          filter: blob:none
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $describe = git describe --tags
+          $version = (git describe --abbrev=0 --tags).Substring(1).Split('-')[0]
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "describe=$describe" >> $env:GITHUB_OUTPUT
+          echo "Assembly version: $version"
+          echo "Informational version: $describe"
+
+      - name: Set assembly version
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DESCRIBE: ${{ steps.version.outputs.describe }}
+        run: |
+          $file = 'pass-winmenu/properties/AssemblyInfo.cs'
+          (Get-Content $file) `
+            -replace '^\[assembly: AssemblyVersion\(".*"\)\]', "[assembly: AssemblyVersion(`"$env:VERSION`")]" `
+            -replace '^\[assembly: AssemblyFileVersion\(".*"\)\]', "[assembly: AssemblyFileVersion(`"$env:VERSION`")]" `
+            -replace '^\[assembly: AssemblyInformationalVersion\(".*"\)\]', "[assembly: AssemblyInformationalVersion(`"$env:DESCRIBE`")]" |
+            Set-Content $file
+          Select-String -Path $file -Pattern '^\[assembly: Assembly\w*Version\('
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Package
+        shell: pwsh
+        run: ./build-package.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pass-winmenu-${{ steps.version.outputs.describe }}
+          if-no-files-found: error
+          path: |
+            artifacts/*.zip
+            artifacts/*.exe
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" \
+              --draft --title "$GITHUB_REF_NAME"
+          fi

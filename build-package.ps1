@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Force "$WorkDir"
 
 dotnet publish --configuration Release
 
-$PublishDir="bin/Release/net6.0-windows/win-x64/publish"
+$PublishDir="bin/Release/net10.0-windows7.0/win-x64/publish"
 
 function CreateArchive {
 	param (
