@@ -38,26 +38,15 @@ jobs:
           echo "Assembly version: $version"
           echo "Informational version: $describe"
 
-      - name: Set assembly version
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          DESCRIBE: ${{ steps.version.outputs.describe }}
-        run: |
-          $file = 'pass-winmenu/properties/AssemblyInfo.cs'
-          (Get-Content $file) `
-            -replace '^\[assembly: AssemblyVersion\(".*"\)\]', "[assembly: AssemblyVersion(`"$env:VERSION`")]" `
-            -replace '^\[assembly: AssemblyFileVersion\(".*"\)\]', "[assembly: AssemblyFileVersion(`"$env:VERSION`")]" `
-            -replace '^\[assembly: AssemblyInformationalVersion\(".*"\)\]', "[assembly: AssemblyInformationalVersion(`"$env:DESCRIBE`")]" |
-            Set-Content $file
-          Select-String -Path $file -Pattern '^\[assembly: Assembly\w*Version\('
-
       - name: Test
         run: dotnet test --configuration Release
 
       - name: Package
         shell: pwsh
-        run: ./build-package.ps1
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DESCRIBE: ${{ steps.version.outputs.describe }}
+        run: ./build-package.ps1 -NumericVersion $env:VERSION -InformationalVersion $env:DESCRIBE
 
       - uses: actions/upload-artifact@v7
         with:

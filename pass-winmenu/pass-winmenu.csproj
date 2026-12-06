@@ -4,11 +4,28 @@
     <TargetFramework>net10.0-windows7.0</TargetFramework>
     <RootNamespace>PassWinmenu</RootNamespace>
     <Nullable>enable</Nullable>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>embedded\pass-winmenu-plain.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!-- These get written into the assembly attributes -->
+  <PropertyGroup>
+    <AssemblyTitle>pass-winmenu</AssemblyTitle>
+    <Description>An easy-to-use Windows interface for pass.</Description>
+    <Product>pass-winmenu</Product>
+    <Copyright>Copyright © 2016 Johan Geluk</Copyright>
+    <!-- Our informational version already includes the commit hash -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Required for tests -->
+    <InternalsVisibleTo Include="pass-winmenu-tests" />
+    <InternalsVisibleTo Include="pw" />
+    <!-- Required for mocking internal interfaces -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
 
   <!-- Application publishing configuration -->
   <PropertyGroup>
@@ -23,9 +40,6 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
-  <ItemGroup>
-    <AppDesigner Include="Properties\" />
-  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="embedded\default-config.yaml" />
   </ItemGroup>

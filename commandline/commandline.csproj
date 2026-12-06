@@ -7,6 +7,8 @@
         <Nullable>enable</Nullable>
         <RootNamespace>PassWinmenu.CommandLine</RootNamespace>
         <AssemblyName>pw</AssemblyName>
+        <!-- Our informational version already includes the commit hash -->
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
 	
 	<!-- Application publishing configuration -->
