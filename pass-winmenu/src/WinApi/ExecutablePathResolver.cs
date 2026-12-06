@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
 
+#nullable enable
 namespace PassWinmenu.WinApi
 {
 	internal class ExecutablePathResolver : IExecutablePathResolver
@@ -18,12 +19,28 @@ namespace PassWinmenu.WinApi
 
 		/// <summary>
 		/// Takes an executable name and attempts to resolve it to a full path to that executable.
+		/// Relative paths are resolved against the current working directory.
 		/// </summary>
-		public string Resolve(string executable)
+		public string Resolve(string executable) => Resolve(executable, null);
+
+		/// <summary>
+		/// Takes an executable name and attempts to resolve it to a full path to that executable.
+		/// </summary>
+		/// <param name="executable">
+		/// Either a bare executable name, which is looked up in PATH, or a path to
+		/// the executable. Absolute paths are used as-is.
+		/// </param>
+		/// <param name="baseDirectory">
+		/// The directory against which relative paths are resolved.
+		/// If null, the current working directory is used.
+		/// </param>
+		public string Resolve(string executable, string? baseDirectory)
 		{
 			if (executable.Contains(fileSystem.Path.DirectorySeparatorChar) || executable.Contains(fileSystem.Path.AltDirectorySeparatorChar))
 			{
-				var executablePath = fileSystem.Path.GetFullPath(executable);
+				var executablePath = baseDirectory == null
+					? fileSystem.Path.GetFullPath(executable)
+					: fileSystem.Path.GetFullPath(executable, fileSystem.Path.GetFullPath(baseDirectory));
 				if (fileSystem.File.Exists(executablePath))
 				{
 					return executablePath;

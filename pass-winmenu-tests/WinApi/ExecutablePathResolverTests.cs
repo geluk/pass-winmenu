@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using Moq;
 using PassWinmenu.WinApi;
+using Shouldly;
 using Xunit;
 
 namespace PassWinmenuTests.WinApi
@@ -141,6 +142,73 @@ namespace PassWinmenuTests.WinApi
 			var location = resolver.Resolve($"file.exe");
 
 			Assert.Equal("C:\\bin\\file.exe", location);
+		}
+
+		[Fact]
+		public void Resolve_RelativePathWithBaseDirectory_ResolvesAgainstBaseDirectory()
+		{
+			var fs = new MockFileSystem(new Dictionary<string, MockFileData>
+			{
+				{ @"C:\pass-winmenu\lib\GnuPG\bin\gpg.exe", new MockFileData("") },
+				{ @"C:\elsewhere\lib\GnuPG\bin\gpg.exe", new MockFileData("") },
+			},
+			@"C:\elsewhere");
+			var resolver = new ExecutablePathResolver(fs, new Mock<IEnvironment>().Object);
+
+			var location = resolver.Resolve(@"lib\GnuPG\bin\gpg.exe", @"C:\pass-winmenu");
+
+			location.ShouldBe(@"C:\pass-winmenu\lib\GnuPG\bin\gpg.exe");
+		}
+
+		[Fact]
+		public void Resolve_ParentRelativePathWithBaseDirectory_ResolvesAgainstBaseDirectory()
+		{
+			var resolver = new ExecutablePathResolver(fileSystem, new Mock<IEnvironment>().Object);
+
+			var location = resolver.Resolve(@"..\file.exe", @"C:\bin\sub");
+
+			location.ShouldBe(@"C:\bin\file.exe");
+		}
+
+		[Fact]
+		public void Resolve_RelativePathMissingFromBaseDirectory_IgnoresWorkingDirectory()
+		{
+			var fs = new MockFileSystem(new Dictionary<string, MockFileData>
+			{
+				{ @"C:\elsewhere\lib\gpg.exe", new MockFileData("") },
+			},
+			@"C:\elsewhere");
+			var resolver = new ExecutablePathResolver(fs, new Mock<IEnvironment>().Object);
+
+			Should.Throw<ExecutableNotFoundException>(() => resolver.Resolve(@"lib\gpg.exe", @"C:\pass-winmenu"));
+		}
+
+		[Fact]
+		public void Resolve_AbsolutePathWithBaseDirectory_IgnoresBaseDirectory()
+		{
+			var resolver = new ExecutablePathResolver(fileSystem, new Mock<IEnvironment>().Object);
+
+			var location = resolver.Resolve(@"C:\bin\file.exe", @"D:\somewhere");
+
+			location.ShouldBe(@"C:\bin\file.exe");
+		}
+
+		[Fact]
+		public void Resolve_BareNameWithBaseDirectory_GetsLocationFromPath()
+		{
+			var fs = new MockFileSystem(new Dictionary<string, MockFileData>
+			{
+				{ @"C:\bin\gpg.exe", new MockFileData("") },
+				{ @"C:\pass-winmenu\gpg.exe", new MockFileData("") },
+			},
+			@"C:\program");
+			var environment = new Mock<IEnvironment>();
+			environment.Setup(e => e.GetEnvironmentVariable("PATH")).Returns(@"C:\bin");
+			var resolver = new ExecutablePathResolver(fs, environment.Object);
+
+			var location = resolver.Resolve("gpg", @"C:\pass-winmenu");
+
+			location.ShouldBe(@"C:\bin\gpg.exe");
 		}
 	}
 }

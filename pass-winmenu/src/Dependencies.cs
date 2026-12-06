@@ -105,7 +105,9 @@ namespace PassWinmenu
 
 			// Register GPG installation
 			// Single instance, as there is no need to look for the same GPG installation multiple times.
-			builder.Register(context => context.Resolve<GpgInstallationFinder>().FindGpgInstallation(context.Resolve<GpgConfig>().GpgPath))
+			builder.Register(context => context.Resolve<GpgInstallationFinder>().FindGpgInstallation(
+					context.Resolve<GpgConfig>().GpgPath,
+					AppContext.BaseDirectory))
 				.SingleInstance();
 
 			builder.Register(ctx => ctx.Resolve<GpgHomeDirResolver>().GetHomeDir())

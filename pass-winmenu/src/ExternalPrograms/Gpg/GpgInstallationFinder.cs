@@ -30,7 +30,9 @@ namespace PassWinmenu.ExternalPrograms.Gpg
 		/// </summary>
 		/// <param name="gpgPathSpec">Path to the GPG executable. When set to null,
 		/// the default location will be used.</param>
-		public GpgInstallation FindGpgInstallation(string? gpgPathSpec = null)
+		/// <param name="baseDirectory">Directory against which a relative <paramref name="gpgPathSpec"/>
+		/// is resolved. If null, the current working directory is used.</param>
+		public GpgInstallation FindGpgInstallation(string? gpgPathSpec = null, string? baseDirectory = null)
 		{
 			Log.Send("Attempting to detect the GPG installation directory");
 			if (string.IsNullOrEmpty(gpgPathSpec))
@@ -46,15 +48,15 @@ namespace PassWinmenu.ExternalPrograms.Gpg
 				);
 			}
 
-			return ResolveFromPath(gpgPathSpec!);
+			return ResolveFromPath(gpgPathSpec!, baseDirectory);
 		}
 
-		private GpgInstallation ResolveFromPath(string gpgPathSpec)
+		private GpgInstallation ResolveFromPath(string gpgPathSpec, string? baseDirectory)
 		{
 			string resolved;
 			try
 			{
-				resolved = executablePathResolver.Resolve(gpgPathSpec);
+				resolved = executablePathResolver.Resolve(gpgPathSpec, baseDirectory);
 			}
 			catch (ExecutableNotFoundException)
 			{
