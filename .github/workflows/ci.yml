@@ -76,4 +76,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/publish-release.ps1 -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY -AssetDirectory dist
+        run: |
+          ./.github/scripts/publish-release.ps1 `
+            -Tag $env:GITHUB_REF_NAME `
+            -Repository $env:GITHUB_REPOSITORY `
+            -Assets dist/pass-winmenu.zip, dist/pass-winmenu-nogpg.zip, dist/pw.exe

@@ -4,9 +4,9 @@ param (
 	# GitHub repository in owner/name form.
 	[Parameter(Mandatory)]
 	[string]$Repository,
-	# Directory containing the .zip files to attach to the release.
+	# Files to attach to the release.
 	[Parameter(Mandatory)]
-	[string]$AssetDirectory
+	[string[]]$Assets
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,10 +17,11 @@ function Assert-Success($what) {
 	if ($LASTEXITCODE -ne 0) { throw "$what failed with exit code $LASTEXITCODE" }
 }
 
-$files = @(Get-ChildItem -Path $AssetDirectory -Filter *.zip | ForEach-Object FullName)
-if ($files.Count -eq 0) {
-	throw "No .zip files found in '$AssetDirectory'"
+$missing = @($Assets | Where-Object { -not (Test-Path -PathType Leaf $_) })
+if ($missing.Count -gt 0) {
+	throw "Release files not found: $($missing -join ', ')"
 }
+$files = @($Assets | ForEach-Object { (Resolve-Path $_).Path })
 
 $prerelease = if ($Tag.Contains('-')) { 'true' } else { 'false' }
 
