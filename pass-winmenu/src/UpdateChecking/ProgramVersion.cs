@@ -18,7 +18,7 @@ namespace PassWinmenu.UpdateChecking
 
 		public override string ToString()
 		{
-			return VersionNumber.ToString(SemanticVersionFormat.PrefixedDefault);
+			return "v" + VersionNumber.ToString(SemanticVersionFormat.Default);
 		}
 	}
 }

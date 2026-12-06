@@ -4,11 +4,28 @@
     <TargetFramework>net10.0-windows7.0</TargetFramework>
     <RootNamespace>PassWinmenu</RootNamespace>
     <Nullable>enable</Nullable>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>embedded\pass-winmenu-plain.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <!-- These get written into the assembly attributes -->
+  <PropertyGroup>
+    <AssemblyTitle>pass-winmenu</AssemblyTitle>
+    <Description>An easy-to-use Windows interface for pass.</Description>
+    <Product>pass-winmenu</Product>
+    <Copyright>Copyright © 2016 Johan Geluk</Copyright>
+    <!-- Our informational version already includes the commit hash -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Required for tests -->
+    <InternalsVisibleTo Include="pass-winmenu-tests" />
+    <InternalsVisibleTo Include="pw" />
+    <!-- Required for mocking internal interfaces -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
 
   <!-- Application publishing configuration -->
   <PropertyGroup>
@@ -23,9 +40,6 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
-  <ItemGroup>
-    <AppDesigner Include="Properties\" />
-  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="embedded\default-config.yaml" />
   </ItemGroup>
@@ -51,14 +65,8 @@
       <Version>0.26.2</Version>
     </PackageReference>
     <PackageReference Include="McSherry.SemanticVersioning">
-      <Version>1.3.0</Version>
+      <Version>1.5.0</Version>
     </PackageReference>
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="7.0.1">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />
-    <PackageReference Include="Microsoft.NETCore.App" Version="2.2.8" />
     <PackageReference Include="Newtonsoft.Json">
       <Version>13.0.1</Version>
     </PackageReference>
@@ -70,12 +78,8 @@
       <Version>0.7.104</Version>
     </PackageReference>
     <PackageReference Include="System.Commandline" Version="2.0.0-beta4.22272.1" />
-    <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
     <PackageReference Include="System.IO.Abstractions">
       <Version>19.2.4</Version>
-    </PackageReference>
-    <PackageReference Include="System.ValueTuple">
-      <Version>4.5.0</Version>
     </PackageReference>
     <PackageReference Include="YamlDotNet">
       <Version>11.2.1</Version>
@@ -83,7 +87,7 @@
     <PackageReference Include="Microsoft.DotNet.UpgradeAssistant.Extensions.Default.Analyzers" Version="0.4.410601">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Windows.Compatibility" Version="7.0.3" />
+    <PackageReference Include="Microsoft.Windows.Compatibility" Version="10.0.15" />
   </ItemGroup>
   <Target Name="PreBuild" AfterTargets="PreBuildEvent">
     <Exec Command="git describe --tags &gt; &quot;$(ProjectDir)embedded\version.txt&quot;" />

@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # 0 = fetch everything, required because `git describe` needs the full
+          # history to find the latest tag.
+          fetch-depth: 0
+          # Don't fetch file contents for older commits; keeps the fetch small.
+          filter: blob:none
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Determine version
+        id: version
+        shell: pwsh
+        run: |
+          $describe = git describe --tags
+          $version = (git describe --abbrev=0 --tags).Substring(1).Split('-')[0]
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "describe=$describe" >> $env:GITHUB_OUTPUT
+          echo "Assembly version: $version"
+          echo "Informational version: $describe"
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DESCRIBE: ${{ steps.version.outputs.describe }}
+        run: ./build-package.ps1 -NumericVersion $env:VERSION -InformationalVersion $env:DESCRIBE
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pass-winmenu-${{ steps.version.outputs.describe }}
+          if-no-files-found: error
+          path: |
+            artifacts/*.zip
+            artifacts/*.exe
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./.github/scripts/publish-release.ps1 `
+            -Tag $env:GITHUB_REF_NAME `
+            -Repository $env:GITHUB_REPOSITORY `
+            -Assets dist/pass-winmenu.zip, dist/pass-winmenu-nogpg.zip, dist/pw.exe
