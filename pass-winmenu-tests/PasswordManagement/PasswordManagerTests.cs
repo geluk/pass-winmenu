@@ -26,14 +26,9 @@ namespace PassWinmenuTests.PasswordManagement
 			var passwordDirectory = new MockDirectoryInfo(fileSystem, passwordStorePath);
 			var passwordManager = new PasswordManager(passwordDirectory, new FakeCryptoService(fileSystem), Mock.Of<IRecipientFinder>(), new PasswordFileParser(new UsernameDetectionConfig()), new PasswordStoreConfig());
 
-			var files = passwordManager.GetPasswordFiles().ToList();
+			var files = passwordManager.GetPasswordFiles().Select(f => f.FileNameWithoutExtension).ToList();
 
-			files.ShouldSatisfyAllConditions(
-				() => files.Count.ShouldBe(3),
-				() => files[0].FileNameWithoutExtension.ShouldBe("password_1"),
-				() => files[1].FileNameWithoutExtension.ShouldBe("password_2"),
-				() => files[2].FileNameWithoutExtension.ShouldBe("password_3")
-			);
+			files.ShouldBe(new[] { "password_1", "password_2", "password_3" }, ignoreOrder: true);
 		}
 
 		[Fact]
@@ -59,6 +54,69 @@ namespace PassWinmenuTests.PasswordManagement
 				() => files[1].FileNameWithoutExtension.ShouldBe("password_2"),
 				() => files[2].FileNameWithoutExtension.ShouldBe("password_3")
 			);
+		}
+
+		[Fact]
+		public void GetPasswordFiles_IgnoreHidden_SkipsHiddenFilesAndDirectories()
+		{
+			var fileSystem = CreateFileSystemWithHiddenEntries();
+			var passwordDirectory = new MockDirectoryInfo(fileSystem, passwordStorePath);
+			var passwordManager = new PasswordManager(passwordDirectory, new FakeCryptoService(fileSystem), Mock.Of<IRecipientFinder>(), new PasswordFileParser(new UsernameDetectionConfig()), new PasswordStoreConfig
+			{
+				IgnoreHidden = true
+			});
+
+			var files = passwordManager.GetPasswordFiles().Select(f => f.FullPath).ToList();
+
+			files.ShouldBe(new[] { @"C:\password-store\visible.gpg", @"C:\password-store\sub\visible.gpg" }, ignoreOrder: true);
+		}
+
+		[Fact]
+		public void GetPasswordFiles_IgnoreHiddenDisabled_ReturnsHiddenFilesAndDirectories()
+		{
+			var fileSystem = CreateFileSystemWithHiddenEntries();
+			var passwordDirectory = new MockDirectoryInfo(fileSystem, passwordStorePath);
+			var passwordManager = new PasswordManager(passwordDirectory, new FakeCryptoService(fileSystem), Mock.Of<IRecipientFinder>(), new PasswordFileParser(new UsernameDetectionConfig()), new PasswordStoreConfig
+			{
+				IgnoreHidden = false
+			});
+
+			var files = passwordManager.GetPasswordFiles().Select(f => f.FullPath).ToList();
+
+			files.ShouldBe(AllPasswordsWithHiddenEntries, ignoreOrder: true);
+		}
+
+		[Fact]
+		public void PasswordStoreConfig_IgnoresHiddenByDefault()
+		{
+			new PasswordStoreConfig().IgnoreHidden.ShouldBeTrue();
+		}
+
+		private static readonly string[] AllPasswordsWithHiddenEntries =
+		{
+			@"C:\password-store\visible.gpg",
+			@"C:\password-store\.hidden.gpg",
+			@"C:\password-store\sub\visible.gpg",
+			@"C:\password-store\sub\.hidden.gpg",
+			@"C:\password-store\.archive\archived.gpg",
+			@"C:\password-store\.archive\nested\archived.gpg",
+			@"C:\password-store\sub\.archive\archived.gpg",
+			@"C:\password-store\.git\objects\object.gpg",
+		};
+
+		private static MockFileSystem CreateFileSystemWithHiddenEntries()
+		{
+			return new MockFileSystemBuilder()
+				.WithFile(@"C:\password-store\visible.gpg", "content")
+				.WithFile(@"C:\password-store\.hidden.gpg", "content")
+				.WithFile(@"C:\password-store\sub\visible.gpg", "content")
+				.WithFile(@"C:\password-store\sub\.hidden.gpg", "content")
+				.WithFile(@"C:\password-store\.archive\archived.gpg", "content")
+				.WithFile(@"C:\password-store\.archive\nested\archived.gpg", "content")
+				.WithFile(@"C:\password-store\sub\.archive\archived.gpg", "content")
+				.WithFile(@"C:\password-store\.git\objects\object.gpg", "content")
+				.WithFile(@"C:\password-store\.gpg-id", "recipient")
+				.Build();
 		}
 
 		[Fact]

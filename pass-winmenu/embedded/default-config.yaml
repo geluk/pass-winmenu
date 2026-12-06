@@ -16,6 +16,9 @@ password-store:
     # A regex string against which all filenames in the password directory are
     # compared. All matching files are considered password files.
     password-file-match: '.*\.gpg$'
+    # Hide password files and directories whose names starts with a period.
+    # This matches the standard behaviour of pass, so it is on by default.
+    ignore-hidden: true
     # Only consider the first line in the password file to be the actual password;
     # all other lines are considered metadata. This is the recommended behaviour,
     # as many password managers for pass will work the same way.

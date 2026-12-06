@@ -21,6 +21,8 @@ namespace PassWinmenu.Configuration
 
 		public bool FirstLineOnly { get; set; } = true;
 
+		public bool IgnoreHidden { get; set; } = true;
+
 		public PasswordGenerationConfig PasswordGeneration { get; set; } = new PasswordGenerationConfig();
 		public UsernameDetectionConfig UsernameDetection { get; set; } = new UsernameDetectionConfig();
 	}

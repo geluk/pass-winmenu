@@ -90,14 +90,17 @@ namespace PassWinmenu.PasswordManagement
 		}
 
 		/// <summary>
-		/// Returns all password files in the store
+		/// Returns the password files in the store. Depending on configuration,
+		/// this may exclude hidden files.
 		/// </summary>
 		/// <exception cref="DirectoryNotFoundException">If the password store directory does not exist.</exception>
 		public IEnumerable<PasswordFile> GetPasswordFiles()
 		{
 			var patternRegex = new Regex(configuration.PasswordFileMatch);
 
-			var files = PasswordStore.EnumerateFiles("*", SearchOption.AllDirectories);
+			var files = configuration.IgnoreHidden
+				? EnumerateVisibleFiles(PasswordStore)
+				: PasswordStore.EnumerateFiles("*", SearchOption.AllDirectories);
 			var matchingFiles = files.Where(f => patternRegex.IsMatch(f.Name));
 			var passwordFiles = matchingFiles.Select(CreatePasswordFile);
 
@@ -122,6 +125,27 @@ namespace PassWinmenu.PasswordManagement
 
 			return default;
 		}
+
+		private static IEnumerable<IFileInfo> EnumerateVisibleFiles(IDirectoryInfo root)
+		{
+			var pending = new Queue<IDirectoryInfo>();
+			pending.Enqueue(root);
+
+			while (pending.Count > 0)
+			{
+				var directory = pending.Dequeue();
+				foreach (var file in directory.EnumerateFiles().Where(f => !IsHidden(f)))
+				{
+					yield return file;
+				}
+				foreach (var subdirectory in directory.EnumerateDirectories().Where(d => !IsHidden(d)))
+				{
+					pending.Enqueue(subdirectory);
+				}
+			}
+		}
+
+		private static bool IsHidden(IFileSystemInfo entry) => entry.Name.StartsWith(".", StringComparison.Ordinal);
 
 		private PasswordFile EncryptPasswordInternal(DecryptedPasswordFile file, bool overwrite)
 		{
