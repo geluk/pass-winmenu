@@ -1,6 +1,10 @@
 using System;
 using System.CommandLine;
+using System.CommandLine.Builder;
+using System.CommandLine.Parsing;
 using System.IO;
+using System.Linq;
+using PInvoke;
 using System.Windows;
 using PassWinmenu.Configuration;
 using PassWinmenu.Utilities;
@@ -16,6 +20,8 @@ namespace PassWinmenu
 	/// </summary>
 	public sealed partial class App : Application
 	{
+		private const int AttachParentProcess = -1;
+
 		private MainWindow? mainWindow;
 		private IDisposable? program;
 		
@@ -29,10 +35,33 @@ namespace PassWinmenu
 				"Path to the configuration file, relative to the main executable");
 			configFile.SetDefaultValue(Path.Join(AppDomain.CurrentDomain.BaseDirectory, "pass-winmenu.yaml"));
 			command.AddGlobalOption(configFile);
-			
+
 			command.SetHandler(HandleRun, configFile);
 
-			command.Invoke(Environment.GetCommandLineArgs()[1..]);
+			var parser = new CommandLineBuilder(command).UseDefaults().Build();
+			var parseResult = parser.Parse(Environment.GetCommandLineArgs()[1..]);
+
+			if (!IsGuiRun(parseResult, configFile))
+			{
+				// Ensures that console output is visible when console arguments are passed.
+				Kernel32.AttachConsole(AttachParentProcess);
+			}
+
+			var exitCode = parseResult.Invoke();
+			// If no window was created, we're responsible for shutting down.
+			if (mainWindow == null)
+			{
+				Shutdown(exitCode);
+			}
+		}
+
+		private static bool IsGuiRun(ParseResult parseResult, params CommandLine.Option[] ownOptions)
+		{
+			return parseResult.Errors.Count == 0
+				&& !parseResult.Directives.Any()
+				&& parseResult.CommandResult.Children
+					.OfType<OptionResult>()
+					.All(r => ownOptions.Contains(r.Option));
 		}
 
 		private void HandleRun(string configPath)
@@ -48,7 +77,7 @@ namespace PassWinmenu
 		{
 			mainWindow?.Close();
 			program?.Dispose();
-			Environment.Exit(0);
+			Environment.Exit(e.ApplicationExitCode);
 		}
 
 		public new static void Exit()
