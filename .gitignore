@@ -8,3 +8,6 @@
 [Bb]in/
 [Oo]bj/
 artifacts/
+
+# Integration test results
+integration-tests/results/

@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      describe: ${{ steps.version.outputs.describe }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,7 +28,8 @@ jobs:
           dotnet-version: '10.0.x'
 
       # The build is responsible for setting the application version, this is
-      # only used to name the artifacts.
+      # only used to name the artifacts and to check the version in the
+      # integration tests.
       - name: Determine version
         id: version
         shell: pwsh
@@ -50,8 +53,39 @@ jobs:
             artifacts/*.zip
             artifacts/*.exe
 
-  release:
+  integration-tests:
     needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: integration-tests
+
+      # Both executables are framework-dependent.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Run integration tests
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: ${{ needs.build.outputs.describe }}
+        run: ./integration-tests/Invoke-IntegrationTests.ps1 -ArtifactsDir artifacts -ExpectedVersion $env:EXPECTED_VERSION
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: integration-test-results
+          path: integration-tests/results/
+
+  release:
+    needs: [build, integration-tests]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
