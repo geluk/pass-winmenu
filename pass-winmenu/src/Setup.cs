@@ -11,9 +11,6 @@ internal sealed class Setup
 	/// </summary>
 	public static IContainer InitialiseDesktop(ConfigManager configManager)
 	{
-		// Load compiled-in resources.
-		EmbeddedResources.Load();
-
 		Log.Send("------------------------------");
 		Log.Send($"Starting pass-winmenu {Program.Version}");
 		Log.Send("------------------------------");
@@ -45,9 +42,6 @@ internal sealed class Setup
 
 	public static IContainer InitialiseCommandLine(ConfigManager configManager)
 	{
-		// Load compiled-in resources.
-		EmbeddedResources.Load();
-		
 		var container = new DependenciesBuilder()
 			.RegisterCommandLineNotifications()
 			.RegisterConfiguration(configManager)

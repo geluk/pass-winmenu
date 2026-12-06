@@ -13,22 +13,6 @@ namespace PassWinmenu
 		public static Icon IconBehind => new Icon(LoadResource("PassWinmenu.embedded.pass-winmenu-behind.ico"));
 		public static Icon IconDiverged => new Icon(LoadResource("PassWinmenu.embedded.pass-winmenu-diverged.ico"));
 		public static Stream DefaultConfig => LoadResource("PassWinmenu.embedded.default-config.yaml");
-		public static string Version { get; private set; } = UnknownVersion;
-
-		public const string UnknownVersion = "<unknown version>";
-
-		public static void Load()
-		{
-			var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("PassWinmenu.embedded.version.txt");
-			if (stream == null)
-			{
-				throw new InvalidOperationException("Version number could not be read from the assembly.");
-			}
-			using var reader = new StreamReader(stream);
-			Version = reader.ReadLine()
-				?? throw new InvalidOperationException("Version number could not be read from the assembly.");
-
-		}
 
 		private static Stream LoadResource(string name)
 		{

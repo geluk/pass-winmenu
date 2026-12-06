@@ -51,7 +51,6 @@
     </BootstrapperPackage>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="embedded\version.txt" />
     <EmbeddedResource Include="embedded\pass-winmenu-ahead.ico" />
     <EmbeddedResource Include="embedded\pass-winmenu-behind.ico" />
     <EmbeddedResource Include="embedded\pass-winmenu-diverged.ico" />
@@ -89,7 +88,4 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Windows.Compatibility" Version="10.0.15" />
   </ItemGroup>
-  <Target Name="PreBuild" AfterTargets="PreBuildEvent">
-    <Exec Command="git describe --tags &gt; &quot;$(ProjectDir)embedded\version.txt&quot;" />
-  </Target>
 </Project>

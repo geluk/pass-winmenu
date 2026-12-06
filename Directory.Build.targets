@@ -1,0 +1,17 @@
+<Project>
+  <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion">
+    <Exec Command="git describe --tags"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitDescribe" />
+      <Output TaskParameter="ExitCode" PropertyName="GitDescribeExitCode" />
+    </Exec>
+
+    <PropertyGroup Condition="'$(GitDescribeExitCode)' == '0' And '$(GitDescribe)' != ''">
+      <InformationalVersion>$(GitDescribe)</InformationalVersion>
+      <Version>$([System.Text.RegularExpressions.Regex]::Match($(GitDescribe), '\d+(\.\d+)*').Value)</Version>
+    </PropertyGroup>
+  </Target>
+</Project>

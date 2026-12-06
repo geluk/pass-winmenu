@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using Autofac;
 using Autofac.Core;
 using PassWinmenu.Configuration;
@@ -10,7 +11,9 @@ namespace PassWinmenu
 {
 	internal static class Program
 	{
-		public static string Version => EmbeddedResources.Version;
+		public static string Version { get; } =
+			typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+			?? "<unknown version>";
 
 		public const string LastConfigVersion = "1.7";
 		public const string EncryptedFileExtension = ".gpg";

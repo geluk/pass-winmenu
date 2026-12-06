@@ -12,8 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,26 +25,22 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # The build is responsible for setting the application version, this is
+      # only used to name the artifacts.
       - name: Determine version
         id: version
         shell: pwsh
         run: |
           $describe = git describe --tags
-          $version = (git describe --abbrev=0 --tags).Substring(1).Split('-')[0]
-          "version=$version" >> $env:GITHUB_OUTPUT
           "describe=$describe" >> $env:GITHUB_OUTPUT
-          echo "Assembly version: $version"
-          echo "Informational version: $describe"
+          echo "Version: $describe"
 
       - name: Test
         run: dotnet test --configuration Release
 
       - name: Package
         shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          DESCRIBE: ${{ steps.version.outputs.describe }}
-        run: ./build-package.ps1 -NumericVersion $env:VERSION -InformationalVersion $env:DESCRIBE
+        run: ./build-package.ps1
 
       - uses: actions/upload-artifact@v7
         with:

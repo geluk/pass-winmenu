@@ -1,10 +1,3 @@
-param (
-	# Numeric version, e.g. 1.14. Sets the assembly and file versions.
-	[string]$NumericVersion,
-	# Free-form version shown as "Product version", e.g. v1.14-2-ge7953e9.
-	[string]$InformationalVersion
-)
-
 $ErrorActionPreference = "Stop"
 
 # Run a native program and stop if it exits with a nonzero code.
@@ -27,11 +20,7 @@ if (Test-Path $ArtifactsDir) {
 }
 New-Item -ItemType Directory -Force "$WorkDir"
 
-$PublishArgs = @()
-if ($NumericVersion) { $PublishArgs += "-p:Version=$NumericVersion" }
-if ($InformationalVersion) { $PublishArgs += "-p:InformationalVersion=$InformationalVersion" }
-
-Invoke-Native dotnet publish --configuration Release @PublishArgs
+Invoke-Native dotnet publish --configuration Release
 
 $PublishDir="bin/Release/net10.0-windows7.0/win-x64/publish"
 
