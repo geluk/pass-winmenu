@@ -169,12 +169,7 @@ function New-TestEnvironment {
 		Set-Content (Join-Path $testEnv.Store '.gpg-id') $recipient
 		Set-Content (Join-Path $testEnv.Store 'web\corrupt.gpg') 'This is not a GPG file'
 
-		$plainTextPath = Join-Path $directory 'plaintext.txt'
-		[IO.File]::WriteAllText($plainTextPath, $testEnv.PasswordFile)
-		Invoke-GnuPG $testEnv 'gpg.exe' @(
-			'--batch', '--recipient', $recipient
-			'--output', (Join-Path $testEnv.Store 'web\test.gpg'), '--encrypt', $plainTextPath
-		) | Out-Null
+		Add-Password $testEnv 'web\test.gpg' $testEnv.PasswordFile
 
 		foreach ($packageDir in 'pass-winmenu', 'nogpg\pass-winmenu') {
 			Copy-Item (Join-Path $ArtifactsDir 'pw.exe') (Join-Path $directory $packageDir)
@@ -216,6 +211,23 @@ function Invoke-GnuPG {
 		throw "'$Program $Arguments' failed with exit code $($result.ExitCode): $($result.StdErr)"
 	}
 	$result.StdOut
+}
+
+# Encrypts a password file, and adds it to the password store.
+function Add-Password {
+	param (
+		[Parameter(Mandatory)] $TestEnv,
+		[Parameter(Mandatory)] [string]$Path,
+		[Parameter(Mandatory)] [string]$Content
+	)
+
+	$plainTextPath = Join-Path $TestEnv.Directory 'plaintext.txt'
+	[IO.File]::WriteAllText($plainTextPath, $Content)
+	Invoke-GnuPG $TestEnv 'gpg.exe' @(
+		'--batch', '--recipient', 'test@example.invalid'
+		'--output', (Join-Path $TestEnv.Store $Path), '--encrypt', $plainTextPath
+	) | Out-Null
+	Remove-Item $plainTextPath
 }
 
 # Returns the process of the agent that uses the temporary home directory, or

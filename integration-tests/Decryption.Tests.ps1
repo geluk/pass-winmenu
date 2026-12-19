@@ -85,3 +85,42 @@ Describe 'pw.exe with <Name>' -ForEach $packages {
 		$result.StdOut | Should -BeNullOrEmpty
 	}
 }
+
+Describe 'pw.exe with non-ASCII passwords' {
+	BeforeAll {
+		$pw = Join-Path $testEnv.Directory 'pass-winmenu\pw.exe'
+		Add-Password $testEnv 'web\umlaut.gpg' 'passwörd'
+		Add-Password $testEnv 'web\euro.gpg' 'pw€'
+
+		# This sets the code page of the console, which is shared with pw.exe.
+		$originalEncoding = [Console]::OutputEncoding
+	}
+
+	AfterAll {
+		[Console]::OutputEncoding = $originalEncoding
+	}
+
+	It 'shows <Password> using code page <CodePage>' -ForEach @(
+		@{ Password = 'passwörd'; Path = 'web/umlaut'; CodePage = 850 }
+		@{ Password = 'passwörd'; Path = 'web/umlaut'; CodePage = 65001 }
+		@{ Password = 'pw€'; Path = 'web/euro'; CodePage = 65001 }
+	) {
+		[Console]::OutputEncoding = [Text.Encoding]::GetEncoding($CodePage)
+
+		$result = Invoke-Exe $pw 'show', 'password', $Path
+
+		$result.StdErr | Should -BeNullOrEmpty
+		$result.ExitCode | Should -Be 0
+		$result.StdOut.TrimEnd() | Should -BeExactly $Password
+	}
+
+	It 'fails if the password does not exist in the code page' {
+		[Console]::OutputEncoding = [Text.Encoding]::GetEncoding(850)
+
+		$result = Invoke-Exe $pw 'show', 'password', 'web/euro'
+
+		$result.StdErr | Should -Match 'characters that do not exist in the current code page \(850\)'
+		$result.ExitCode | Should -Be 1
+		$result.StdOut | Should -BeNullOrEmpty
+	}
+}
