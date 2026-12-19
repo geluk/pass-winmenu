@@ -141,6 +141,9 @@ namespace PassWinmenu
 			// Register user interaction types
 			builder.RegisterType<DialogCreator>()
 				.AsSelf();
+			builder.RegisterType<MenuPresenter>()
+				.AsSelf()
+				.SingleInstance(); // Must be a singleton
 			builder.RegisterType<PathDisplayService>()
 				.AsSelf();
 
