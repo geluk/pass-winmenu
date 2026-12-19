@@ -45,7 +45,7 @@ The configuration file is extensively documented, and there are many settings th
 
 ## Dependencies
 
-Pass-winmenu is built against .NET Framework 4.6.2, which is included by default in Windows 10, and usually already installed on older Windows versions.
+Pass-winmenu requires the x64 version of the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 Git support is provided by LibGit2Sharp, which requires some native dependencies which are contained within the
 release builds.

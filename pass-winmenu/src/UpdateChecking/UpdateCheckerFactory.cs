@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using McSherry.SemanticVersioning;
 using PassWinmenu.Configuration;
 using PassWinmenu.UpdateChecking.Chocolatey;
@@ -33,11 +32,9 @@ namespace PassWinmenu.UpdateChecking
 				_ => throw new ArgumentOutOfRangeException(null, "Invalid update provider.")
 			};
 
-			var versionString = Program.Version.Split('-').First();
-
 			var updateChecker = new UpdateChecker(
 				updateSource,
-				SemanticVersion.Parse(versionString, ParseMode.Lenient),
+				SemanticVersion.Parse(Program.Version, ParseMode.Lenient),
 				updateCfg.AllowPrereleases,
 				updateCfg.CheckIntervalTimeSpan,
 				updateCfg.InitialDelayTimeSpan);
