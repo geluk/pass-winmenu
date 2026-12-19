@@ -4,8 +4,8 @@ namespace PassWinmenu.CommandLine;
 
 public class Program
 {
-	private static void Main(string[] args)
+	private static int Main(string[] args)
 	{
-		CommandBuilder.Build().Invoke(args);
+		return CommandBuilder.Build().Invoke(args);
 	}
 }
