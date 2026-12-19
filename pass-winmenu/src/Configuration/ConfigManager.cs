@@ -25,12 +25,18 @@ namespace PassWinmenu.Configuration
 			{
 				directory = Directory.GetCurrentDirectory();
 			}
-			watcher = new FileSystemWatcher(directory)
+			watcher = new FileSystemWatcher(directory, Path.GetFileName(ConfigurationFile.Path))
 			{
 				IncludeSubdirectories = false,
 				EnableRaisingEvents = true
 			};
-			watcher.Changed += (sender, args) =>
+			watcher.Changed += HandleChange;
+			// Some editors save a file by replacing it with a new one.
+			watcher.Renamed += HandleChange;
+
+			Log.Send("Config reloading enabled");
+
+			void HandleChange(object sender, FileSystemEventArgs args)
 			{
 				// Wait a moment to allow the writing process to close the file.
 				// This doesn't have to be exact, we can just cancel the reload if the file is still in use.
@@ -40,9 +46,7 @@ namespace PassWinmenu.Configuration
 				// Reloading the configuration file involves creating UI resources
 				// (Brush/Thickness), which needs to be done on the main thread.
 				Application.Current.Dispatcher.Invoke(Reload);
-			};
-			
-			Log.Send("Config reloading enabled");
+			}
 		}
 		
 		public static LoadResult Load(string path, bool allowCreate)
