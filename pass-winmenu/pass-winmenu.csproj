@@ -81,7 +81,7 @@
       <Version>19.2.4</Version>
     </PackageReference>
     <PackageReference Include="YamlDotNet">
-      <Version>11.2.1</Version>
+      <Version>18.1.2</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.DotNet.UpgradeAssistant.Extensions.Default.Analyzers" Version="0.4.410601">
       <PrivateAssets>all</PrivateAssets>
